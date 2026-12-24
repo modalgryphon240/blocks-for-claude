@@ -40,18 +40,20 @@ export const isAstir = (fx, last, now) => fx.some(({ kind, lines, t0, ms }) =>
 const MOVES = {
   pop: [['.38s cubic-bezier(.3,1.6,.5,1)', 'from{scale:0;opacity:0}35%{opacity:1}']],
   lift: [['.12s cubic-bezier(.3,1.5,.5,1)', 'from{translate:0 var(--y);scale:var(--s)}']],
-  land: [['.09s cubic-bezier(.2,.8,.3,1)', 'from{translate:var(--x) var(--y)}']],
-  flash: [['.2s', 'from,to{opacity:0}30%{opacity:1}']],
+  slide: [['.08s cubic-bezier(.2,.7,.3,1)', 'from{translate:var(--x) var(--y)}']],
+  land: [['.17s', 'from{translate:var(--x) var(--y);animation-timing-function:cubic-bezier(.4,0,.9,.6)}30%{translate:0 0;scale:.92;animation-timing-function:cubic-bezier(.3,1.9,.5,1)}']], // falls, is squashed, springs back
+  flash: [['.16s ease-out', 'from,to{opacity:0}12%{opacity:1}']],
   burst: [['.24s', '26%{scale:1.12;animation-timing-function:cubic-bezier(.6,0,.9,.6)}to{scale:0;rotate:14deg}']],
   glow: [['.42s ease-out', 'from,to{opacity:0}16%{opacity:1}']],
+  // Up and down is a move of its own round the rest: in a page, Edge and Chrome drop the others from an element that also animates its transform.
+  toss: [['.55s', 'from{animation-timing-function:cubic-bezier(.2,.7,.6,1)}30%{translate:0 var(--u);animation-timing-function:cubic-bezier(.5,0,.85,.6)}to{translate:0 var(--y)}']],
   shard: [
     ['.55s cubic-bezier(.12,.62,.4,1)', 'to{translate:var(--x) 0}'],
-    ['.55s', 'from{animation-timing-function:cubic-bezier(.2,.7,.6,1)}30%{transform:translateY(var(--u));animation-timing-function:cubic-bezier(.5,0,.85,.6)}to{transform:translateY(var(--y))}'],
     ['.55s ease-in', 'from{scale:0}1%{scale:var(--s)}to{scale:0;rotate:var(--r)}'],
   ],
+  flutter: [['var(--l)', 'from{animation-timing-function:cubic-bezier(.1,.7,.5,1)}30%{translate:0 var(--u);animation-timing-function:cubic-bezier(.4,.1,.8,.7)}to{translate:0 var(--y)}']],
   confetti: [
     ['var(--l) cubic-bezier(.08,.7,.3,1)', 'to{translate:var(--x) 0}'],
-    ['var(--l)', 'from{animation-timing-function:cubic-bezier(.1,.7,.5,1)}30%{transform:translateY(var(--u));animation-timing-function:cubic-bezier(.4,.1,.8,.7)}to{transform:translateY(var(--y))}'],
     ['var(--l) linear', 'from,to{opacity:0}2%,80%{opacity:1}to{rotate:var(--r)}'],
     ['.34s ease-in-out infinite alternate', 'to{scale:1 .15}'],
   ],

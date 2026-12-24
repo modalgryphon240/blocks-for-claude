@@ -71,7 +71,7 @@ function blocks({ f, tone, mark, cell, x, y }) {
   f.drift.forEach((i, n) => { cells[i] = move('pop', driftAt(f, n), cells[i]) })
   const burst = (i, shape) => move('burst', reach(f, i), shape)
   const piece = f.placed.filter(i => !f.cleared.some(c => c.i === i))
-  const landed = piece.map(i => cells[i]).join('') + move('flash', 40, piece.map(i => use('w', cell, i, " opacity='.3'")).join(''))
+  const landed = piece.map(i => cells[i]).join('') + move('flash', 45, piece.map(i => use('w', cell, i, " opacity='.45'")).join(''))
   for (const i of piece) cells[i] = ''
   const [mine, others] = [true, false].map(isMine => f.cleared.filter(c => f.placed.includes(c.i) === isMine)
     .map(c => burst(c.i, use(`l${f.piece.tone}`, cell, c.i) + (c.mark === GEM ? use('g', cell, c.i) : ''))).join(''))
@@ -136,8 +136,8 @@ export function drawDrag(k, { drag, geo, game, isStill }) {
   const look = isByKeys && !drag.isOk ? 'opacity(.5)' : `drop-shadow(0 ${num(cell * 0.17)}px ${num(cell * 0.13)}px #0000004d)`
   const art = `<g style='filter:${look}'>${pieceArt(piece, cell)}</g>`
   const grip = (drag.grip ?? [0.5, 0.5]).map(v => `${num(v * 100)}%`).join(' ')
-  // It grows from its size in the hand, round the point where it is held.
-  const lifted = isStill || isByKeys ? art : move('lift', 0, art, `;--y:${num(cell * LIFT)}px;--s:${(geo.tray[drag.slot].cell / cell).toFixed(2)};transform-origin:${grip}`)
+  // It grows from its size in the hand, round the point where it is held. The keys then move it a cell at a time.
+  const lifted = isStill ? art : drag.step ? move('slide', 0, art, `;--x:${num(drag.step[0] * cell)}px;--y:${num(drag.step[1] * cell)}px`) : move('lift', 0, art, `;--y:${num(cell * LIFT)}px;--s:${(geo.tray[drag.slot].cell / cell).toFixed(2)};transform-origin:${grip}`)
   return [picture(k, Math.round(drag.x), Math.round(drag.y - cell * LIFT), w * cell, h * cell, cell, lifted, { room: cell, since: drag.at })]
 }
 
@@ -180,7 +180,8 @@ function shards(f, cell) {
     const turn = Math.atan2(rowOf(i) - f.from[0], (i % N) - f.from[1]) + (roll(1) - 0.5) * 2.6
     const far = cell * (0.6 + 1.9 * roll(2)) * (1 + 0.14 * f.lines)
     const up = Math.sin(turn) * far * 0.5 - cell * (0.35 + 0.5 * roll(3))
-    return move('shard', reach(f, i) + 30, use(`k${tone}`, cell, i),
+    const at = reach(f, i) + 30
+    return move('toss', at, move('shard', at, use(`k${tone}`, cell, i)),
       `;--x:${num(Math.cos(turn) * far)}px;--u:${num(up)}px;--y:${num(up + cell * (1.4 + 1.3 * roll(4)))}px;--r:${Math.round(400 * roll(5) - 200)}deg;--s:${num(0.55 + 0.75 * roll(6))}`)
   }).join('')).join('')
 }
@@ -190,7 +191,8 @@ const confetti = ({ W, H }, f) => Array.from({ length: 84 }, (_, n) => {
   const roll = q => noise(n * 7.1 + q * 51.3 + (f.t0 % 1000))
   const isLeft = n % 2 === 0
   const up = -H * (0.25 + 0.5 * roll(1))
-  return move('confetti', 260 * roll(2), `<use href='#k${1 + (n % 7)}' x='${isLeft ? -20 : Math.round(W) - 22}' y='${Math.round(H * 0.78)}'/>`,
+  const at = 260 * roll(2)
+  return move('flutter', at, move('confetti', at, `<use href='#k${1 + (n % 7)}' x='${isLeft ? -20 : Math.round(W) - 22}' y='${Math.round(H * 0.78)}'/>`),
     `;--l:${Math.round(1700 + 1000 * roll(3))}ms;--x:${Math.round((isLeft ? 1 : -1) * W * (0.08 + 0.85 * roll(4)))}px;--u:${Math.round(up)}px;--y:${Math.round(up + H * (0.5 + 0.6 * roll(5)))}px;--r:${Math.round(900 * roll(6) - 450)}deg`)
 }).join('')
 

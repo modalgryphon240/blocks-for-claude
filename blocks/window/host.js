@@ -11,6 +11,8 @@ export const h = (type, props, ...children) => (typeof type === 'function' ? typ
 globalThis.h = h
 globalThis.Fragment = ({ children }) => children
 
+// The browser plays an animation inside an image at 60 frames a second at best, so a picture that moves is drawn in the page, in a shadow root of its own.
+const isMoving = v => v.type === 'Svg' && v.props.source.includes('@keyframes')
 const TAGS = { Box: 'div', Text: 'span', Button: 'button', Svg: 'img' }
 const elements = Object.fromEntries(['Box', 'Text', 'Button'].map(name => [name, element(name)])) // no Svg: the app draws h('Svg', …) but hands no element for it
 
@@ -77,7 +79,7 @@ const textCss = (p, isNested) => (p.inverse
 const CARD = 'display:flex;flex-direction:column;max-width:100%;overflow:clip;text-align:start;overflow-wrap:break-word;outline-offset:-2px;'
 const cssOf = (v, parent) => {
   if (v.type === 'Button') return `${isCard(v) ? CARD : ''}white-space:pre-wrap`
-  if (v.type === 'Svg') return `display:block;max-width:100%;border:0;${set('width', size(v.props.width, 1))}${set('height', size(v.props.height, 1))}`
+  if (v.type === 'Svg') return `display:block;flex-shrink:0;max-width:100%;border:0;${set('width', size(v.props.width, 1))}${set('height', size(v.props.height, 1))}`
   const own = v.type === 'Box' ? boxCss(v) : textCss(v.props, parent?.type === 'Text' || (parent?.type === 'Button' && !isCard(parent)))
   return isCard(parent) ? `max-width:100%;${parent.children.length === 1 ? 'flex-grow:1;' : ''}${own}` : own
 }
@@ -90,8 +92,7 @@ SHEET.replaceSync(`
 [data-game] * { box-sizing: border-box; margin: 0; padding: 0; border: 0 solid }
 [data-game] button { font: inherit; letter-spacing: inherit; color: inherit; background: none }
 [data-game] :where(button):focus-visible { outline: 2px solid var(--cds-fill-accent) }
-[data-game] :where(button) { outline-offset: 2px }
-[data-game] img { flex-shrink: 0 }`)
+[data-game] :where(button) { outline-offset: 2px }`)
 
 // ---- painting: children are matched by place and kind, as the app does, and only what changed is written
 
@@ -120,6 +121,11 @@ function paint(node, v, old, parent) {
   if (v.type === 'Svg') {
     const { source, alt } = v.props
     if (IS_PREVIEW && isBadPicture(source)) complain(`the picture "${alt}", it would show its alt text instead: ${source.slice(0, 200)}`)
+    if (isMoving(v)) {
+      if (alt) Object.assign(node, { role: 'img', ariaLabel: alt })
+      node.attachShadow({ mode: 'open' }).innerHTML = `<style>svg{display:block;width:100%;height:100%}</style>${source}`
+      return
+    }
     node.draggable = false
     node.alt = alt
     node.src = `data:image/svg+xml,${encodeURIComponent(source)}`
@@ -133,7 +139,7 @@ function paintKids(node, v, old) {
   v.children.forEach((kid, n) => {
     const was = before[n]
     if (was !== undefined && isSame(was, kid)) return paint(node.childNodes[n], kid, was, v)
-    const made = isWords(kid) ? document.createTextNode('') : document.createElement(TAGS[kid.type])
+    const made = isWords(kid) ? document.createTextNode('') : document.createElement(isMoving(kid) ? 'div' : TAGS[kid.type])
     paint(made, kid, undefined, v)
     if (was === undefined) node.append(made)
     else node.childNodes[n].replaceWith(made)

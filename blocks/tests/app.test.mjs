@@ -176,6 +176,11 @@ const places = game => game.hand.flatMap((p, slot) => (p
   const g = open()
   g.act({ type: 'play', mode: 'endless' })
   g.run(1500)
+  g.key('e')
+  assert.equal(g.ui.drag.step, null)
+  g.key('s')
+  assert.deepEqual(g.ui.drag.step, [0, -1]) // it glides down from the cell above
+  g.key('backspace')
   for (let hand = 0; hand < 5; hand++) for (const { slot, r, c } of answer(g.ui.game).steps) {
     const { moves } = g.ui.game
     if (hand % 2) g.key(String(slot + 1))

@@ -489,8 +489,9 @@ function point(app, slot, r, c) {
   const row = clamp(r, 0, N - SHAPES[shape].h)
   const col = clamp(c, 0, N - SHAPES[shape].w)
   const isOk = canPlace(ui.game, slot, row, col)
+  const was = ui.drag?.by === 'keys' && ui.drag.slot === slot ? ui.drag : null
   ui.drag = {
-    slot, by: 'keys', r: row, c: col, isOk, x: board.x + col * board.cell, y: board.y + row * board.cell,
+    slot, by: 'keys', at: Date.now(), step: was && [was.c - col, was.r - row], r: row, c: col, isOk, x: board.x + col * board.cell, y: board.y + row * board.cell,
     lit: isOk ? linesAt(ui.game.board, shape, row, col) : NO_LINES,
   }
   app.wake()
