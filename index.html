@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="color-scheme" content="light dark">
+<title>Blocks, a block puzzle for Claude</title>
+<meta name="description" content="A block puzzle that lives inside the Claude desktop app. Every hand has an answer. Play it here.">
+<meta property="og:title" content="Blocks, a block puzzle for Claude">
+<meta property="og:description" content="Every hand has an answer. Finding it gets harder.">
+<meta property="og:image" content="https://modalgryphon240.github.io/blocks-for-claude/pictures/social.png">
+<link rel="icon" href="blocks/.claude-plugin/icon.png">
+<link rel="stylesheet" href="blocks/window/tokens.css">
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100% }
+  body { background: var(--cds-surface-0); color: var(--cds-text-primary); font: 17px/1.6 "Segoe UI Variable Text", system-ui, sans-serif; padding: 0 24px }
+  main, footer { max-width: 1120px; margin: 0 auto }
+  h1, h2, h3 { font-family: "Segoe UI Variable Display", system-ui, sans-serif; font-weight: 650; letter-spacing: -.015em; text-wrap: balance }
+  h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.12 }
+  h3 { font-size: 20px; line-height: 1.3 }
+  p { text-wrap: pretty }
+  a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--cds-border-strong) }
+  a:hover { text-decoration-color: currentColor }
+  :focus-visible { outline: 2px solid var(--cds-fill-accent); outline-offset: 3px; border-radius: 4px }
+  code, kbd { font: .88em/1.5 "Cascadia Mono", ui-monospace, Consolas, monospace }
+  kbd { background: var(--cds-fill-secondary); border-radius: 5px; padding: 2px 6px }
+  img { display: block; width: 100% }
+  .soft { color: var(--cds-text-secondary) }
+
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 80px; align-items: center; min-height: 100svh; padding: 40px 0 }
+  h1 { max-width: 560px; font-size: 72px; line-height: 1 }
+  .hero h2 { margin: 44px 0 14px }
+  .hero p { max-width: 46ch }
+  .play { height: min(720px, 100svh - 112px); min-height: 520px; background: var(--cds-surface-1); border: 1px solid var(--cds-border); border-radius: 14px; box-shadow: var(--cds-shadow-popover); overflow: hidden }
+  .play + figcaption { font-size: 14px; margin-top: 12px; text-align: center }
+
+  .command { display: flex; align-items: center; gap: 8px; max-width: 560px; margin: 28px 0 14px; padding: 6px 6px 6px 16px; background: var(--cds-surface-1); border: 1px solid var(--cds-border); border-radius: 10px }
+  .command code { flex: 1; min-width: 0; overflow-wrap: anywhere }
+  button { font: 600 14px/20px "Segoe UI Variable Text", system-ui, sans-serif; color: var(--cds-on-primary); background: var(--cds-fill-primary); border: 0; border-radius: 7px; padding: 8px 14px; cursor: pointer }
+  button:hover { background: var(--cds-fill-primary-hover) }
+  .command button { min-width: 76px }
+
+  section { padding: 88px 0 0 }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; margin-top: 40px }
+  .three h3 { margin: 22px 0 6px }
+  .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; margin-top: 36px }
+  .steps figcaption { font-size: 15px; margin-top: 10px }
+  .lead { max-width: 60ch; margin-top: 14px }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px; margin-top: 32px }
+  .two ol { padding-left: 1.3em; margin-top: 10px }
+  .two li + li, .two li > p { margin-top: 6px }
+  dl { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 14px 32px; margin-top: 32px }
+  dt { font-weight: 600 }
+  dd { margin: 0 }
+  footer { font-size: 14px; margin-top: 96px; padding: 24px 0 48px; border-top: 1px solid var(--cds-border) }
+
+  @media (max-width: 960px) {
+    .hero { grid-template-columns: minmax(0, 1fr); gap: 40px; min-height: 0 }
+    .hero h2 { margin-top: 32px }
+    .play { height: min(680px, 86svh) }
+    figure.game { width: 100%; max-width: 420px; margin: 0 auto }
+  }
+  @media (max-width: 720px) {
+    section { padding-top: 64px }
+    .three, .two { grid-template-columns: minmax(0, 1fr); gap: 44px }
+    .three img { max-width: 320px }
+    .steps { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    dl { grid-template-columns: minmax(0, 1fr); gap: 2px }
+    dd + dt { margin-top: 14px }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } }
+</style>
+
+<main>
+  <div class="hero">
+    <div>
+      <h1 id="name">Blocks</h1>
+      <h2>A block puzzle that lives inside Claude</h2>
+      <p class="soft">Play in the side panel while Claude works, or pop the game out into a window of its own. Every hand you are dealt has an answer. Finding it gets harder.</p>
+      <div class="command"><code id="command">claude plugin install blocks --marketplace modalgryphon240/blocks-for-claude</code><button type="button" id="copy">Copy</button></div>
+      <p><a href="#install">Install it in the desktop app</a> or <a href="https://github.com/modalgryphon240/blocks-for-claude">read the code on GitHub</a></p>
+    </div>
+    <figure class="game" style="margin-inline: 0">
+      <div class="play" id="game" aria-label="Blocks, the game"></div>
+      <figcaption class="soft">This is the real game. Pick a mode and play.</figcaption>
+    </figure>
+  </div>
+
+  <section>
+    <h2>Three ways to play</h2>
+    <div class="three">
+      <div><img id="endless" alt="A half-full board with many colours"><h3>Endless</h3><p class="soft">Set where it starts on the difficulty bar, anywhere from Calm to Brutal. It climbs as your score does.</p></div>
+      <div><img id="journey" alt="A board with blocks in the shape of an owl"><h3>Journey</h3><p class="soft">Sixty levels in six worlds, with gems, ice, islands and blocks that drift in. After that come new boards for as long as you like. This one is level 55, Owl.</p></div>
+      <div><img id="puzzle" alt="A puzzle board"><h3>Puzzles</h3><p class="soft">160 boards with set blocks, rated from 607 to 2400 the way chess puzzles are. Solve them and your own rating rises.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Every hand has an answer</h2>
+    <p class="lead soft">Before it deals, the game plays the three blocks out for itself and keeps only a hand it can place. If you get stuck, ask to see the answer. Here is one from the puzzles.</p>
+    <div class="steps" id="steps"></div>
+  </section>
+
+  <section id="install">
+    <h2>Install it</h2>
+    <div class="two">
+      <div>
+        <h3>In the Claude desktop app</h3>
+        <ol>
+          <li>In the Code tab, click + next to the prompt box, then Plugins.</li>
+          <li>Choose Add marketplace and enter <code>modalgryphon240/blocks-for-claude</code>.</li>
+          <li>Choose Add plugin and pick Blocks.</li>
+          <li>Start a new session and type <code>/blocks</code>.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>From a terminal</h3>
+        <p style="margin-top: 10px">Run the command at the top of this page, start a new session in the desktop app and type <code>/blocks</code>.</p>
+        <p class="soft" style="margin-top: 10px">The game is drawn with pictures, which the terminal cannot show, so you play it in the desktop app either way.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Good to know</h2>
+    <dl>
+      <dt>Keyboard</dt><dd><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> pick up a block, the arrow keys move it, <kbd>Enter</kbd> drops it and <kbd>Backspace</kbd> puts it back. <kbd>U</kbd> undoes and <kbd>H</kbd> gives a hint.</dd>
+      <dt>Look</dt><dd>It follows Claude's light or dark theme, and your reduced motion setting.</dd>
+      <dt>Your progress</dt><dd>It is saved on your own computer, and the game sends it nowhere. On this page it stays in your browser.</dd>
+      <dt>Its own window</dt><dd>This part needs Windows and Microsoft Edge. The mod was made and tested on Windows 11.</dd>
+    </dl>
+  </section>
+</main>
+<footer class="soft">Blocks is a fan project. It is not made, endorsed or supported by Anthropic, and Claude is Anthropic's trademark. The code is free to use under the <a href="https://github.com/modalgryphon240/blocks-for-claude/blob/main/LICENSE">MIT licence</a>.</footer>
+
+<script type="module">
+  import { mount } from './blocks/window/host.js'
+  import Blocks from './blocks/hooks/app.js'
+  import { levelAt, newGame, place } from './blocks/hooks/game/index.js'
+  import { PUZZLES } from './blocks/hooks/game/puzzles.js'
+  import { N, readBoard } from './blocks/hooks/game/rules.js'
+  import { block, defsFor, floor, gapOf } from './blocks/hooks/look/art.js'
+
+  const byId = id => document.getElementById(id)
+  const dark = matchMedia('(prefers-color-scheme: dark)')
+  const dress = () => { document.documentElement.dataset.theme = dark.matches ? 'dark' : 'light' }
+  dress()
+  dark.addEventListener('change', dress)
+
+  // ---- the game, with its progress kept in this browser
+  const KEY = 'blocks'
+  const kept = () => { try { return JSON.parse(localStorage.getItem(KEY)) } catch { return null } }
+  mount(byId('game'), Blocks, { save: kept(), seat: 'pane', canPopOut: false, rev: 0 }, ({ save }) => {
+    try { localStorage.setItem(KEY, JSON.stringify(save)) } catch {} // private browsing: play on without
+  })
+
+  // ---- pictures, drawn with the game's own blocks
+  const CELL = 40
+  const picture = (x, y, w, h, body, style = '') => 'data:image/svg+xml,' + encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='${x} ${y} ${w} ${h}'>${style}<defs>${defsFor(body, CELL - gapOf(CELL))}</defs>${body}</svg>`)
+  const board = ({ tone, mark }) => picture(-8, -8, N * CELL + 16, N * CELL + 16, floor(CELL, tone, 6, (well, i) => (tone[i] > 0 ? block(CELL, i, tone[i], mark[i]) : well)))
+
+  const LETTERS = ['###. #..# ###. #..# ###.', '#.. #.. #.. #.. ###', '#### #..# #..# #..# ####', '### #.. #.. #.. ###', '#..# #.#. ##.. #.#. #..#', '### #.. ### ..# ###']
+  const TONES = [1, 2, 3, 4, 5, 6]
+  let left = 0
+  const name = LETTERS.map((letter, n) => {
+    const rows = letter.split(' ')
+    const tiles = rows.flatMap((row, r) => [...row].map((c, x) => (c === '#' ? `<g style='animation-delay:${n * 70 + (4 - r) * 45}ms'>${block(CELL, r * N + x, TONES[n], 0)}</g>` : ''))).join('')
+    const at = left
+    left += rows[0].length + 1
+    return `<g transform='translate(${at * CELL} 0)'>${tiles}</g>`
+  }).join('')
+  byId('name').innerHTML = `<img alt="Blocks" src="${picture(0, 0, (left - 1) * CELL, 5 * CELL, name,
+    '<style>@media(prefers-reduced-motion:no-preference){g[style]{animation:in .42s cubic-bezier(.3,1.35,.5,1) both}@keyframes in{from{transform:translateY(-90px);opacity:0}}}</style>')}">`
+
+  byId('endless').src = board(readBoard('1.....55/11..2..5/.1.22..5/....2.../3.77..6./33.7.66./.3.7..6./4444.111'))
+  byId('journey').src = board(readBoard(levelAt(55).board))
+  const puzzle = PUZZLES.find(p => p.hands.length === 1 && p.goal.type === 'clear' && p.rating > 900)
+  byId('puzzle').src = board(readBoard(PUZZLES.find(p => p.rating > 1700 && p.goal.type === 'clear').board))
+  let game = newGame({ mode: 'puzzle', puzzle }, 7)
+  const said = ['The start', 'The first block', 'The second', 'The third, and the board is clear']
+  const shots = [game, ...puzzle.answer.map(s => (game = place(game, s.slot, s.r, s.c).game))]
+  byId('steps').innerHTML = shots.map((g, n) => `<figure style="margin: 0"><img alt="" src="${board(g.board)}"><figcaption>${said[n]}</figcaption></figure>`).join('')
+
+  byId('copy').onclick = async () => {
+    await navigator.clipboard.writeText(byId('command').textContent)
+    byId('copy').textContent = 'Copied'
+    setTimeout(() => { byId('copy').textContent = 'Copy' }, 1600)
+  }
+</script>
+</html>

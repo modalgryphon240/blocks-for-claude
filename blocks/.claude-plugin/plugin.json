@@ -1,0 +1,11 @@
+{
+  "name": "blocks",
+  "version": "1.0.0",
+  "description": "Blocks, a block puzzle that lives in Claude. Type /blocks to play.",
+  "author": {
+    "name": "modalgryphon240"
+  },
+  "homepage": "https://modalgryphon240.github.io/blocks-for-claude/",
+  "repository": "https://github.com/modalgryphon240/blocks-for-claude",
+  "license": "MIT"
+}

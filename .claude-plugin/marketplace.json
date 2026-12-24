@@ -1,0 +1,13 @@
+{
+  "name": "blocks-for-claude",
+  "owner": {
+    "name": "modalgryphon240"
+  },
+  "plugins": [
+    {
+      "name": "blocks",
+      "source": "./blocks",
+      "description": "Blocks, a block puzzle that lives in Claude. Type /blocks to play."
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+/* The Claude app's own design values (its default theme, app 19.56994), with every var() resolved.
+   The second half of each theme is what the app's button and floating surfaces use. */
+:root {
+  --cds-fill-brand: #ba5b3c;
+  --cds-fill-brand-hover: #d97757;
+  --cds-fill-accent: #257de0;
+  --cds-fill-accent-hover: #2370cd;
+  --cds-bg-accent: #257de01f;
+
+  --cds-radius: 8px;
+  --cds-h-control: 32px;
+  --cds-pad-xs: 6px;
+  --cds-pad-sm: 8px;
+  --cds-pad-md: 12px;
+  --cds-pad-lg: 16px;
+  --cds-pad-xl: 24px;
+  --cds-gap-xs: 8px;
+  --cds-gap-sm: 12px;
+  --cds-gap-md: 16px;
+  --cds-gap-lg: 28px;
+  --cds-gap-xl: 40px;
+
+  --cds-font-sans: "anthropic-sans", "Anthropic Sans", "Segoe UI Variable Text", system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --cds-font-sans-display: "anthropic-sans-display", "Anthropic Sans Display", "Segoe UI Variable Display", system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --cds-font-mono: "SF Mono", ui-monospace, Menlo, "Cascadia Mono", Consolas, monospace;
+  --cds-font-size-caption: 12px;
+  --cds-font-size-footnote: 13px;
+  --cds-font-size-body: 14px;
+  --cds-font-size-heading: 15px;
+  --cds-font-size-title: 22px;
+  --cds-leading-caption: 17px;
+  --cds-leading-footnote: 17px;
+  --cds-leading-body: 20px;
+  --cds-leading-heading: 20px;
+  --cds-leading-title: 28px;
+  --cds-font-weight-regular: 400;
+  --cds-font-weight-medium: 500;
+  --cds-font-weight-semibold: 580;
+  --cds-font-weight-bold: 600;
+
+  --cds-dur-fast: 60ms;
+  --cds-ease-out: cubic-bezier(.165, .84, .44, 1);
+  --cds-opacity-disabled: .4;
+}
+
+:root[data-theme=light] {
+  color-scheme: light;
+  --cds-surface-0: #f9f9f9;
+  --cds-surface-1: #ffffff;
+  --cds-surface-2: #ffffff;
+  --cds-surface-3: #ffffff;
+  --cds-surface-panel: #ffffff;
+  --cds-text-primary: #000000e6;
+  --cds-text-secondary: #00000099;
+  --cds-on-primary: #ffffff;
+  --cds-border: #00000014;
+  --cds-border-strong: #0b0b0b33;
+  --cds-text-accent: #1757ac;
+  --cds-text-danger: #a42528;
+  --cds-text-success: #006c10;
+  --cds-text-warning: #895902;
+  --cds-text-pro: #5437b8;
+  --cds-text-git-merged: #8e6bd9;
+
+  --cds-fill-primary: #191919;
+  --cds-fill-primary-hover: #3c3c3c;
+  --cds-fill-secondary: #0000000d;
+  --cds-fill-secondary-hover: #00000013;
+  --cds-fill-ghost-hover: #0000000d;
+  --cds-focus-shadow: inset 0 0 0 1px #f9f9f9, 0 0 0 1px #257de0, 0 0 6px 1px #257de01f;
+  --cds-shadow-popover: 0 8px 24px #0000001f, 0 2px 6px #00000014;
+}
+
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --cds-surface-0: #0b0b0b;
+  --cds-surface-1: #191919;
+  --cds-surface-2: #1f1f1f;
+  --cds-surface-3: #1f1f1f;
+  --cds-surface-panel: #1f1f1f;
+  --cds-text-primary: #ffffffed;
+  --cds-text-secondary: #ffffff91;
+  --cds-on-primary: #191919;
+  --cds-border: #ffffff0a;
+  --cds-border-strong: #ffffff33;
+  --cds-text-accent: #6aabf1;
+  --cds-text-danger: #f49090;
+  --cds-text-success: #53c556;
+  --cds-text-warning: #e49c06;
+  --cds-text-pro: #a89af0;
+  --cds-text-git-merged: #b796ff;
+
+  --cds-fill-primary: #efefef;
+  --cds-fill-primary-hover: #d7d7d7;
+  --cds-fill-secondary: #ffffff26;
+  --cds-fill-secondary-hover: #ffffff37;
+  --cds-fill-ghost-hover: #ffffff13;
+  --cds-focus-shadow: inset 0 0 0 1px #0b0b0b, 0 0 0 1px #257de0, 0 0 6px 1px #1757ac99;
+  --cds-shadow-popover: 0 8px 24px #00000052, 0 2px 6px #00000033;
+}
