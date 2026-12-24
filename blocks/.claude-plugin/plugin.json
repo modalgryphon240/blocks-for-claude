@@ -1,7 +1,7 @@
 {
   "name": "blocks",
-  "version": "1.0.0",
-  "description": "Blocks, a block puzzle that lives in Claude. Type /blocks to play.",
+  "version": "1.1.0",
+  "description": "A block puzzle you play inside the Claude desktop app. Fit three blocks at a time and clear full rows and columns. Every hand has an answer, but finding it gets harder. Play Endless, 60 Journey levels or 160 rated puzzles, with a mouse or one hand on the keyboard. Type /blocks to play. An unofficial fan project.",
   "author": {
     "name": "modalgryphon240"
   },

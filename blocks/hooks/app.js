@@ -447,11 +447,13 @@ function slide(app, x) {
   if (bar) app.act({ type: 'difficulty', value: (x - bar.x) / bar.w }) // the screen may have changed under the pointer
 }
 
-// ---- the keys: 1 2 3 pick a block, arrows move it, Enter or Space drops it, Backspace puts it back
+// ---- the keys: E takes the next block and 1 2 3 a certain one, WASD or the arrows move it, Q, Space or Enter places it,
+// Backspace puts it back
 
-const ARROWS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] }
+const MOVES = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1], w: [-1, 0], s: [1, 0], a: [0, -1], d: [0, 1] }
 
-function onKey(app, { key }) {
+function onKey(app, e) {
+  const key = e.key.toLowerCase() // Caps Lock may be on
   if (app.replay) {
     stopReplay(app)
     return app.wake()
@@ -463,13 +465,18 @@ function onKey(app, { key }) {
   if (key === 'u') return app.act({ type: 'undo' })
   if (key === 'h') return app.act({ type: 'hint' })
   if (key >= '1' && key <= '3' && game.hand[key - 1]) return point(app, key - 1, drag?.r ?? 3, drag?.c ?? 3)
-  if (ARROWS[key]) {
+  if (key === 'e') {
+    const from = isHolding ? drag.slot : -1
+    const next = [1, 2, 3].map(i => (from + i) % 3).find(slot => game.hand[slot])
+    return point(app, next, drag?.r ?? 3, drag?.c ?? 3)
+  }
+  if (MOVES[key]) {
     if (!isHolding) return point(app, game.hand.findIndex(Boolean), 3, 3)
-    return point(app, drag.slot, drag.r + ARROWS[key][0], drag.c + ARROWS[key][1])
+    return point(app, drag.slot, drag.r + MOVES[key][0], drag.c + MOVES[key][1])
   }
   if (!isHolding) return
   if (key === 'backspace') return putBack(app)
-  if ((key === 'return' || key === 'space') && drag.isOk) {
+  if ((key === 'q' || key === 'space' || key === 'return') && drag.isOk) {
     put(app, drag.slot, drag.r, drag.c)
     app.wake()
   }

@@ -171,6 +171,24 @@ const places = game => game.hand.flatMap((p, slot) => (p
   assert.equal(g.ui.game.hand.filter(Boolean).length, 2)
 }
 
+// One hand on the keyboard is enough: E or 1 2 3 picks, WASD moves, Caps Lock or not, and Q or Space places.
+{
+  const g = open()
+  g.act({ type: 'play', mode: 'endless' })
+  g.run(1500)
+  for (let hand = 0; hand < 5; hand++) for (const { slot, r, c } of answer(g.ui.game).steps) {
+    const { moves } = g.ui.game
+    if (hand % 2) g.key(String(slot + 1))
+    else for (let n = 0; n < 3 && g.ui.drag?.slot !== slot; n++) g.key('e')
+    assert.equal(g.ui.drag.slot, slot)
+    for (let n = 0; n < N && g.ui.drag.r !== r; n++) g.key(g.ui.drag.r > r ? 'w' : 's')
+    for (let n = 0; n < N && g.ui.drag.c !== c; n++) g.key(g.ui.drag.c > c ? 'A' : 'D')
+    g.key(hand % 2 ? 'space' : 'q')
+    assert.equal(g.ui.game.moves, moves + 1)
+    g.run(900)
+  }
+}
+
 // Puzzles: solve one by hand, watch the answer of another, and lose one.
 {
   const g = open()
@@ -250,7 +268,7 @@ const places = game => game.hand.flatMap((p, slot) => (p
       else if (what === 1 && g.ui.screen === 'play') g.act({ type: inPlay() })
       else if (what === 2 && g.ui.screen === 'play') g.act({ type: 'sheet', sheet: pick([null, 'menu']) })
       else if (what === 3 && g.ui.sheet === 'won') g.act({ type: 'next' })
-      else if (what === 4) g.key(pick(['1', '2', '3', 'up', 'down', 'left', 'right', 'return', 'space', 'backspace', 'u', 'h', 'z']))
+      else if (what === 4) g.key(pick(['1', '2', '3', 'up', 'down', 'left', 'right', 'w', 'a', 's', 'd', 'e', 'q', 'return', 'space', 'backspace', 'u', 'h', 'z']))
       else if (what < 9 && g.ui.screen === 'play' && g.ui.game.status === 'play' && !g.ui.sheet && !g.ui.isReplay && !g.ui.drag && g.ui.geo.board && places(g.ui.game).length) drag(g, ...pick(places(g.ui.game)))
       else g.pointer(pick(['down', 'move', 'up', 'move', 'enter', 'leave']), roll(w + 100) - 50, roll(h + 100) - 50)
       g.run(pick([16, 32, 200, 1200]))

@@ -10,7 +10,7 @@ A block puzzle that lives inside the Claude desktop app. Play it in the side pan
 - **Endless** gets harder as your score climbs. You choose where it starts on the difficulty bar.
 - **Journey** has 60 levels in six worlds, then new boards for as long as you like.
 - **Puzzles** are 160 set boards, rated from 607 to 2400 the way chess puzzles are.
-- It follows Claude's light or dark theme, can be played with the keyboard, and respects reduced motion.
+- It follows Claude's light or dark theme, can be played with one hand on the keyboard, and respects reduced motion.
 - Your progress stays on your computer.
 
 ## Install
@@ -35,11 +35,14 @@ Opening the game in its own window needs Windows and Microsoft Edge. The mod was
 
 ## Keys
 
+One hand can do it all: E switches between your blocks, W, A, S and D move the one you have, and Q or Space places it.
+
 | Key | What it does |
 | --- | --- |
-| 1, 2, 3 | Pick up a block |
-| Arrow keys | Move it |
-| Enter or Space | Drop it |
+| E | Pick up the next block |
+| 1, 2, 3 | Pick up a certain block |
+| W, A, S, D or the arrow keys | Move it |
+| Q, Space or Enter | Place it |
 | Backspace | Put it back |
 | U | Undo |
 | H | Hint |

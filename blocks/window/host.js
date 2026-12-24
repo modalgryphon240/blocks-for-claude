@@ -243,7 +243,7 @@ export function mount(root, Module, props, onPost = () => {}) {
       paintKids(root, now, tree)
       tree = now
       if (focused && !root.contains(document.activeElement)) {
-        root.querySelector(`button[data-key="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true })
+        (root.querySelector(`button[data-key="${CSS.escape(focused)}"]`) ?? root).focus({ preventScroll: true }) // a pressed button may be gone: the game takes the keys
       }
     })
   }
