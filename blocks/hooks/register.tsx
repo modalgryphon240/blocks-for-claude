@@ -1,9 +1,5 @@
 import type { EngineInterface, Register } from 'claude-code'
 
-import { drawMini } from './look/index.js'
-import { makeKit } from './kit.js'
-import { SAMPLE } from './screens/home.js'
-import { num } from './screens/parts.js'
 import type { Post, Save } from '../types'
 
 const PANE = 'blocks'
@@ -26,7 +22,11 @@ async function sync($: EngineInterface) {
 async function open($: EngineInterface, placement?: 'full') {
   await sync($)
   await $.ui.open({ id: PANE, title: 'Blocks', focus: true, ...(placement && { placement }) })
-  $.ui.invalidate('ui.render') // the card on a new session's page goes
+  $.ui.invalidate('ui.render') // the button above the prompt closes it now
+}
+
+async function isShown($: EngineInterface) {
+  return (await $.ui.panes()).some(pane => pane.isShown)
 }
 
 async function filesOf($: EngineInterface) {
@@ -124,31 +124,33 @@ export const register: Register = on => {
 
   on('ui.close', async ($, e, next) => {
     const closed = await next(e)
-    $.ui.invalidate('ui.render') // the card is back
+    $.ui.invalidate('ui.render') // the button above the prompt opens it again
     return closed
   })
 
-  // A new session's page stays clean: the board as it was left and the way in, until the first message.
-  on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (e.surface !== 'desktop' || !held || e.props.hasSurvey || (await $.ui.panes()).length) return next(e)
-    const said = await $.session.messages({ last: 1 })
-    if ('deny' in said || said.length) return next(e)
-    const { Box, Button, Text } = $.ui.resolve(e)
-    const { games = {}, journey, puzzles } = held.value ?? ({} as Partial<Save>)
-    const game = games.endless ?? games.journey ?? games.puzzle
-    const facts = [games.endless && `Endless ${num(games.endless.score)}`, journey && `Level ${journey.open}`, puzzles && `Puzzles ${puzzles.rating}`]
-    const size = 56
+  // A small way in and out. It floats, because a row above the prompt would take the whole width.
+  on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
+    const label = (await isShown($)) ? 'CLOSE BLOCKS' : 'BLOCKS'
+    const width = label.length + 5
+    if (e.surface !== 'desktop' || e.props.floatColumns < width + 2) return next(e)
+    const { Box, Client } = $.ui.resolve(e)
+    // The app counts from 10 px past the rows above the prompt, and a cell here is 7.8 x 16 px (measured in the app, 2026-12-24).
+    // The blank Box takes up those 10 px and leaves 4 below: an offset may be rounded to a whole cell. padding: a border brings
+    // 16 px a side of its own, which cut the word.
     return (
-      <Box width="100%" borderStyle="round" paddingX="md" paddingY="sm" columnGap="md" alignItems="center">
-        <Box width={size / 8.4} height={size / 20} flexShrink={0}>
-          {drawMini(makeKit({ elements: { Box, Text, Button }, columns: 0, rows: 0 }), 0, 0, size, size, game?.board ?? SAMPLE)}
+      <Box position="absolute" anchor="above" right={0} alignItems="flex-start">
+        <Box width={width} padding={0} justifyContent="center" flexShrink={0} borderStyle="round" borderColor="promptBorder" backgroundColor="userMessageBackground">
+          <Client key="button" module="./button.js" width={width - 1} height={2} props={{ label }} />
         </Box>
-        <Box flexDirection="column" flexGrow={1} minWidth={0}>
-          <Text weight="semibold">Blocks</Text>
-          <Text dimColor size="footnote" wrap="truncate">{facts.filter(Boolean).join(' · ') || 'Three blocks, one board. Find the fit.'}</Text>
-        </Box>
-        <Button key="play" label={game ? 'Continue' : 'Play'} onPress={() => open($)} />
+        <Box width={1.28} height={2.38} flexShrink={0} />
       </Box>
     )
+  })
+
+  on('ui.message', { component: 'BesidePrompt' }, async $ => {
+    if (await isShown($)) await $.ui.close({ id: PANE })
+    else await open($)
+    $.ui.invalidate('ui.render') // the ui.close hook here does not hear the mod's own close
+    return {}
   })
 }

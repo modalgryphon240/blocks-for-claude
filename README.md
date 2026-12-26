@@ -29,7 +29,7 @@ At the prompt of a terminal session:
 /plugin install blocks --marketplace modalgryphon240/blocks-for-claude
 ```
 
-Then start a new session in the desktop app and type `/blocks`. The terminal cannot draw the game.
+Then start a new session in the desktop app and send a message. A small **BLOCKS** button shows above the prompt box, at the right: it opens the game, and closes it again. Typing `/blocks` opens it too. The terminal cannot draw the game.
 
 Opening the game in its own window needs Windows and Microsoft Edge. The mod was made and tested on Windows 11.
 

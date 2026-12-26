@@ -8,9 +8,9 @@ const PANE = {
   plugin: 'blocks', surface: 'desktop', component: 'Pane', requestId: 'blocks',
   props: { title: 'Blocks', isFocused: false, bodyColumns: 37, placement: 'dock', scroll: { offset: 0, bodyRows: 33 }, view: {} },
 } as const
-const BAND = {
-  plugin: 'blocks', surface: 'desktop', component: 'AbovePrompt', requestId: 'above-prompt-draft',
-  props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 12, bodyColumns: 80, scroll: { offset: 0, bodyRows: 1 }, view: {} },
+const BESIDE = {
+  plugin: 'blocks', surface: 'desktop', component: 'BesidePrompt', requestId: 'beside-prompt',
+  props: { maxColumns: 0, floatRows: 20, floatColumns: 80, isWorking: false, view: {} },
 } as const
 const START = { cwd: '/', surface: 'desktop', isInteractive: true } as const
 const nameOf = (path: string) => path.split(/[\\/]/).pop()! // the app writes paths its own way
@@ -18,7 +18,7 @@ const best = (points: number) => ({ ...newSave(), endless: { best: points, diffi
 
 // What the mod stands on: stored progress with its version, a few files, panes, and a window that holds window.json while it is open.
 function computer(on: On) {
-  const pc = { save: undefined as unknown, version: 0, files: {} as Record<string, string>, isWindowOpen: false, panes: [] as unknown[], said: [] as unknown[], clock: mock.clock(on) }
+  const pc = { save: undefined as unknown, version: 0, files: {} as Record<string, string>, isWindowOpen: false, panes: [] as unknown[], clock: mock.clock(on) }
   mock.env(on, { OS: 'Windows_NT' })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('command.register', () => ({ value: { command: 'blocks' } }))
@@ -50,8 +50,11 @@ function computer(on: On) {
     pc.panes = [{ id: e.id, title: 'Blocks', isShown: true, isFocused: true, isPlaced: true }]
     return { value: { isPlaced: true, requestId: e.id } }
   })
+  on('ui.close', () => {
+    pc.panes = []
+    return { value: undefined }
+  })
   on('ui.panes', () => ({ value: pc.panes as never }))
-  on('session.messages', () => ({ value: pc.said as never }))
   return pc
 }
 
@@ -87,23 +90,26 @@ test('it goes to a window of its own and comes back with what was played there',
   await ui.unmount()
 })
 
-test('a new session shows the way in, until there is a message or the game is open', async ($, on) => {
+test('a button above the prompt, as wide as its word, opens the game and closes it', async ($, on) => {
   const pc = computer(on)
   await $.session.start(START)
-  const ui = await $.ui.mount(BAND)
-  expect((await ui.find({ key: 'play' }))?.props.label).toBe('Play')
-  expect(JSON.stringify(await ui.drawn()).length).toBeLessThan(65536) // the New session page leaves out the pictures of a longer one
-
-  await ui.press({ key: 'play' })
+  const ui = await $.ui.mount(BESIDE)
+  const says = async (label: string) => {
+    expect((await ui.find({ key: 'button' }))?.props.props).toEqual({ label })
+    expect(JSON.stringify(await ui.drawn())).toContain(`"width":${label.length + 5},`)
+    expect(await ui.find({ type: 'Text', text: label, in: 'button' })).toMatchObject({ props: { color: '#d97757' } })
+  }
+  const click = async () => {
+    await ui.pointer({ type: 'down', x: 2, y: 0, button: 'left', in: 'button' })
+    await ui.pointer({ type: 'up', x: 2, y: 0, button: 'left', in: 'button' })
+  }
+  await says('BLOCKS')
+  await click()
   expect(pc.panes.length).toBe(1)
-  expect(await ui.find({ key: 'play' })).toBe(undefined)
-
-  pc.panes = []
-  await ui.redraw()
-  expect((await ui.find({ key: 'play' })) !== undefined).toBe(true)
-  pc.said = [{ role: 'user', text: 'hello' }]
-  await ui.redraw()
-  expect(await ui.find({ key: 'play' })).toBe(undefined)
+  await says('CLOSE BLOCKS')
+  await click()
+  expect(pc.panes.length).toBe(0)
+  await says('BLOCKS')
   await ui.unmount()
 })
 
