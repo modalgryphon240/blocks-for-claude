@@ -1,5 +1,5 @@
 // The drawing module: what is on screen, the pointer, the keys and the clock.
-import { answer, canPlace, finish, hint, newGame, newSave, place, readSave, rewind, setDifficulty, undo } from './game/index.js'
+import { answer, canPlace, finish, hint, isKey, newGame, newSave, place, readSave, rewind, setDifficulty, undo } from './game/index.js'
 import { PUZZLES, pickPuzzle } from './game/puzzles.js'
 import { N, SHAPES, drop, linesAt } from './game/rules.js'
 import { CELL, makeKit } from './kit.js'
@@ -80,7 +80,7 @@ function load(app, save, rev) {
   Object.assign(app, { rev, out: null, later: [], replay: null, isSliding: false })
   app.ui = {
     screen: 'home', openedAt: Date.now(), sheet: null, sheetAt: 0, page: 0, now: Date.now(), save: readSave(save), game: null, geo: null,
-    hits: [], hot: null, pressed: null, drag: null, hover: null, hint: null, note: null, isReplay: false, gain: null, shown: { score: 0, heat: 0 }, fx: [],
+    asking: null, hits: [], hot: null, pressed: null, drag: null, hover: null, hint: null, note: null, isReplay: false, gain: null, shown: { score: 0, heat: 0 }, fx: [],
   }
 }
 
@@ -163,9 +163,10 @@ const ACTS = {
   go(app, { screen, page }) {
     const { ui } = app
     app.later = []
+    if (app.replay) ui.game = app.replay.back // the game as it was, not the answer half shown
     app.replay = null
     if (screen !== ui.screen) ui.openedAt = Date.now()
-    Object.assign(ui, { screen, page: page ?? 0, sheet: null, drag: null, hint: null, note: null, isReplay: false, fx: [] })
+    Object.assign(ui, { screen, page: page ?? 0, sheet: null, drag: null, hint: null, note: null, isReplay: false, asking: null, fx: [] })
   },
   play(app, { mode, level, puzzle }) {
     const { save } = app.ui
@@ -227,8 +228,16 @@ const ACTS = {
     app.out = { ...app.out, ask: app.ui.seat === 'window' ? 'pane' : 'window' }
   },
   reset(app) {
-    app.ui.save = newSave()
+    app.ui.save = { ...newSave(), keys: app.ui.save.keys } // a setting, not progress
     app.ui.game = null
+    keep(app)
+  },
+  ask(app, { job }) {
+    app.ui.asking = app.ui.asking === job ? null : job
+  },
+  usualKeys(app) {
+    app.ui.asking = null
+    app.ui.save = { ...app.ui.save, keys: newSave().keys }
     keep(app)
   },
 }
@@ -257,6 +266,7 @@ function end(app, isBig) {
 // ---- watching the answer
 
 function startReplay(app) {
+  if (app.replay) return
   const { ui } = app
   const { game, steps } = answer(ui.game)
   if (!steps?.length) return
@@ -447,13 +457,30 @@ function slide(app, x) {
   if (bar) app.act({ type: 'difficulty', value: (x - bar.x) / bar.w }) // the screen may have changed under the pointer
 }
 
-// ---- the keys: E takes the next block and 1 2 3 a certain one, WASD or the arrows move it, Q, Space or Enter places it,
-// Backspace puts it back
+// ---- the keys: the person's own (at first WASD moves, E takes the next block, Q places) come before the ones that are always there:
+// the arrows move, Space or Enter places, 1 2 3 takes a certain block, Backspace puts it back, U undoes, H hints
 
-const MOVES = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1], w: [-1, 0], s: [1, 0], a: [0, -1], d: [0, 1] }
+const MOVES = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] }
+const ALWAYS = { up: 'up', down: 'down', left: 'left', right: 'right', space: 'place', return: 'place' }
+const ownJob = (keys, key) => Object.keys(keys).find(job => keys[job] === key)
+
+// The key pressed on the settings screen goes to the job that asked. One that has a job already trades places with it.
+function giveKey(app, key) {
+  const { ui } = app
+  const { keys } = ui.save
+  const other = ownJob(keys, key)
+  ui.save = { ...ui.save, keys: { ...keys, ...(other && { [other]: keys[ui.asking] }), [ui.asking]: key } }
+  ui.asking = null
+  keep(app)
+  app.wake()
+}
 
 function onKey(app, e) {
   const key = e.key.toLowerCase() // Caps Lock may be on
+  if (app.ui.screen === 'settings' && app.ui.asking) {
+    if (!e.ctrl && !e.meta && isKey(key)) giveKey(app, key) // Ctrl and the like are for the app's own shortcuts
+    return
+  }
   if (app.replay) {
     stopReplay(app)
     return app.wake()
@@ -462,24 +489,25 @@ function onKey(app, e) {
   const { ui } = app
   const { drag, game } = ui
   const isHolding = drag?.by === 'keys'
-  if (key === 'u') return app.act({ type: 'undo' })
-  if (key === 'h') return app.act({ type: 'hint' })
-  if (key >= '1' && key <= '3' && game.hand[key - 1]) return point(app, key - 1, drag?.r ?? 3, drag?.c ?? 3)
-  if (key === 'e') {
+  const job = ownJob(ui.save.keys, key) ?? ALWAYS[key]
+  if (job === 'swap') {
     const from = isHolding ? drag.slot : -1
     const next = [1, 2, 3].map(i => (from + i) % 3).find(slot => game.hand[slot])
     return point(app, next, drag?.r ?? 3, drag?.c ?? 3)
   }
-  if (MOVES[key]) {
+  if (MOVES[job]) {
     if (!isHolding) return point(app, game.hand.findIndex(Boolean), 3, 3)
-    return point(app, drag.slot, drag.r + MOVES[key][0], drag.c + MOVES[key][1])
+    return point(app, drag.slot, drag.r + MOVES[job][0], drag.c + MOVES[job][1])
   }
-  if (!isHolding) return
-  if (key === 'backspace') return putBack(app)
-  if ((key === 'q' || key === 'space' || key === 'return') && drag.isOk) {
+  if (job === 'place') {
+    if (!isHolding || !drag.isOk) return
     put(app, drag.slot, drag.r, drag.c)
-    app.wake()
+    return app.wake()
   }
+  if (key === 'u') return app.act({ type: 'undo' })
+  if (key === 'h') return app.act({ type: 'hint' })
+  if (key >= '1' && key <= '3' && game.hand[key - 1]) return point(app, key - 1, drag?.r ?? 3, drag?.c ?? 3)
+  if (key === 'backspace' && isHolding) putBack(app)
 }
 
 function point(app, slot, r, c) {

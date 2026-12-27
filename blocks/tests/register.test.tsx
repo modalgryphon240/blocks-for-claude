@@ -113,13 +113,38 @@ test('a button above the prompt, as wide as its word, opens the game and closes 
   await ui.unmount()
 })
 
+test('it takes over what was played in a window opened from the desktop', async ($, on) => {
+  const pc = computer(on)
+  await $.session.start(START)
+  const beside = await $.ui.mount(BESIDE)
+  const press = async () => {
+    await beside.pointer({ type: 'down', x: 2, y: 0, button: 'left', in: 'button' })
+    await beside.pointer({ type: 'up', x: 2, y: 0, button: 'left', in: 'button' })
+  }
+  Object.assign(pc, { isWindowOpen: true, files: { 'window.json': JSON.stringify({ save: best(700) }) } })
+  await press()
+  const ui = await $.ui.mount(PANE)
+  expect(await ui.find({ key: 'game' })).toBeUndefined()
+  pc.isWindowOpen = false
+  await pc.clock.advance(1000)
+  expect(pc.save).toEqual(best(700))
+  expect((await ui.find({ key: 'game' }))?.props.props).toMatchObject({ save: best(700) })
+
+  await press()
+  pc.files['window.json'] = JSON.stringify({ save: best(800) })
+  await press()
+  expect(pc.save).toEqual(best(800))
+  await ui.unmount()
+  await beside.unmount()
+})
+
 test('every screen is one the app draws, and a light one', { timeoutMs: 30000 }, async ($, on) => {
   computer(on)
   await $.session.start(START)
   const ui = await $.ui.mount(PANE)
   for (const [columns, rows] of [[37, 33], [60, 40], [130, 40], [24, 22]] as const) {
     await ui.resize({ columns, rows, in: 'game' })
-    for (const way of [[], ['help'], ['Journey 1'], ['Puzzles 1'], ['Puzzles 0'], ['Endless 0'], ['Journey 0']]) {
+    for (const way of [[], ['help'], ['settings', 'key swap'], ['Journey 1'], ['Puzzles 1'], ['Puzzles 0'], ['Endless 0'], ['Journey 0']]) {
       for (const key of way) await ui.press({ key })
       await ui.advance(1500)
       const drawn = JSON.stringify(await ui.drawn({ in: 'game' }))

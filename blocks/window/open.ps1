@@ -4,14 +4,30 @@
 # end a session, with all it started, while the person still plays. It ends when the window closes.
 # The mod leaves the progress to start from in start.json. The copy keeps the newest in window.json and holds that file open:
 # nobody can move it while the window lives, and that is how the mod knows.
-param([Parameter(Mandatory)] [string] $Folder, [switch] $Serve)
+# "open.ps1 <folder> -Store <file>" is for an icon on the desktop: with no mod to leave start.json, it takes the newest progress
+# itself, from the last window if the mod has not collected that yet, or else from the mod's store. With neither it stops, as a
+# game started from nothing would replace the progress.
+param([Parameter(Mandatory)] [string] $Folder, [switch] $Serve, [string] $Store)
 $ErrorActionPreference = 'Stop'
 $start = "$Folder\start.json"
+
+if ($Store) {
+  $shell = New-Object -ComObject WScript.Shell
+  trap { $null = $shell.Popup("Blocks could not open. Open it in Claude once, then try again. It also needs Microsoft Edge.`n`n$_", 0, 'Blocks', 48); exit 1 }
+  $from = $Store
+  if (Test-Path "$Folder\window.json") {
+    $from = "$Folder\window.json"
+    try { [IO.File]::Open($from, 'Open', 'ReadWrite', 'None').Dispose() } catch [IO.IOException] { $null = $shell.AppActivate('Blocks'); exit 0 } # it is open already
+  }
+  if (-not (Get-Content $from -Raw -Encoding UTF8 | ConvertFrom-Json).save.v) { throw 'No progress was found.' }
+  $null = New-Item $Folder -ItemType Directory -Force
+  Copy-Item $from $start
+}
 
 if (-not $Serve) {
   $copy = Start-Process powershell.exe -PassThru -WindowStyle Hidden -ArgumentList "-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File `"$PSCommandPath`" `"$Folder`" -Serve"
   while (Test-Path $start) { # the copy removes it once the window is up
-    if ($copy.HasExited) { exit 1 }
+    if ($copy.HasExited) { if ($Store) { throw 'The window did not start.' }; exit 1 }
     Start-Sleep -Milliseconds 100
   }
   exit 0

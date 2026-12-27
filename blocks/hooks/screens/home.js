@@ -31,7 +31,7 @@ export function placeHome(W, H) {
     const w = Math.min(W - 2 * m, 920)
     const x = Math.round((W - w) / 2)
     const cw = (w - 2 * GAP) / 3
-    const side = w < 440 ? 32 : 124
+    const side = w < 560 ? 68 : 228
     const y = H - m - FOOT
     return {
       kind: 'low', board: null, tray: [], cards: [0, 1, 2].map(n => ({ x: x + n * (cw + GAP), y: m, w: cw, h: y - m - 8 })), pad: 8,
@@ -77,8 +77,11 @@ export function drawHome(pen, ui) {
     [`Rating ${puzzles.rating}`, `Next ${next.rating}`],
     [go('puzzle', 'Jump in', { type: 'jump' }, 'main'), ['Chapters', { type: 'go', screen: 'puzzles' }]])
   pen.text(bar.x - 98, bar.y - 4, 92, `Starts ${heatName(endless.difficulty).toLowerCase()}`, { size: 'footnote', dimColor: true })
-  const wide = Math.min(124, foot.w)
-  pen.tap('help', foot.x + (foot.w - wide) / 2, foot.y, wide, FOOT, wide < 124 ? '' : 'How to play', { type: 'go', screen: 'help' }, { kind: 'bare', icon: 'help', label: 'How to play' })
+  // By their words where there is room, or else by their icons.
+  const wides = [foot.w < 164 ? 32 : 124, foot.w < 228 ? 32 : 100]
+  const at = foot.x + (foot.w - sum(wides) - 4) / 2
+  pen.tap('help', at, foot.y, wides[0], FOOT, wides[0] > 32 ? 'How to play' : '', { type: 'go', screen: 'help' }, { kind: 'bare', icon: 'help', label: 'How to play' })
+  pen.tap('settings', at + wides[0] + 4, foot.y, wides[1], FOOT, wides[1] > 32 ? 'Settings' : '', { type: 'go', screen: 'settings' }, { kind: 'bare', icon: 'settings', label: 'Settings' })
 }
 
 function drawCard(pen, { geo: { kind: shape, s, pad, cards } }, n, name, board, lines, taps) {

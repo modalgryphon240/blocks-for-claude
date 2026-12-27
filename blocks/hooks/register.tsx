@@ -20,7 +20,7 @@ async function sync($: EngineInterface) {
 }
 
 async function open($: EngineInterface, placement?: 'full') {
-  await sync($)
+  if (!isOut) await watch($) // a window opened from the desktop may hold newer progress
   await $.ui.open({ id: PANE, title: 'Blocks', focus: true, ...(placement && { placement }) })
   $.ui.invalidate('ui.render') // the button above the prompt closes it now
 }

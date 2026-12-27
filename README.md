@@ -35,7 +35,7 @@ Opening the game in its own window needs Windows and Microsoft Edge. The mod was
 
 ## Keys
 
-One hand can do it all: E switches between your blocks, W, A, S and D move the one you have, and Q or Space places it.
+One hand can do it all: E switches between your blocks, W, A, S and D move the one you have, and Q or Space places it. To use other keys for these, open Settings on the first screen or in the menu of a game.
 
 | Key | What it does |
 | --- | --- |

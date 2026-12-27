@@ -306,12 +306,14 @@ function shortRuns() {
         puzzle: partWay({ mode: 'puzzle', puzzle: PUZZLES.findLast(p => p.hands.length > 1) }, 5, 4),
       },
       seen: { ice: true },
+      keys: { up: 'i', left: 'j', down: 'k', right: 'l', swap: 'space', place: ';' },
     }
     const text = JSON.stringify(save)
     assert.ok(text.length < 20000, `${text.length} characters`)
     assert.deepEqual(readSave(JSON.parse(text)), save)
     const junk = [undefined, null, 0, -1, 1.5, NaN, 1e99, '', 'x', true, [], {}, [1], { v: 9 }, Array(64).fill(1), Array(64).fill(-1), { shape: 99 }]
     for (const value of junk) assert.deepEqual(readSave(value), newSave())
+    for (const keys of [{ up: 'q' }, { up: 'tab' }, { up: 'shift' }, { up: 'W' }, { up: '' }, { toString: 'x' }]) assert.deepEqual(readSave({ keys }), newSave())
     let dropped = 0
     for (let t = 0; t < 3000; t++) {
       const bad = JSON.parse(text)

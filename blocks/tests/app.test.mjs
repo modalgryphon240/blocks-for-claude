@@ -58,7 +58,7 @@ function open({ w = 420, h = 680, save = null, isStill = false, seat = 'dock' } 
       send.pointer({ type, x: Math.floor(fine.x), y: Math.floor(fine.y), fine, button: 'left' })
       draw()
     },
-    key(key) { send.key({ key }); draw() },
+    key(key, held) { send.key({ key, ...held }); draw() },
   }
   return game
 }
@@ -194,6 +194,48 @@ const places = game => game.hand.flatMap((p, slot) => (p
   }
 }
 
+// Keys of your own: a taken one trades places, the arrows and Space stay unless they get another job, and all of it is kept.
+{
+  const g = open()
+  const give = (job, key, held) => { g.act({ type: 'ask', job }); g.key(key, held) }
+  g.act({ type: 'go', screen: 'settings' })
+  const usual = { up: 'w', left: 'a', down: 's', right: 'd', swap: 'e', place: 'q' }
+  give('swap', 'Tab')
+  g.key('x', { ctrl: true })
+  g.key('shift')
+  assert.deepEqual([g.ui.asking, g.ui.save.keys], ['swap', usual], 'these cannot be given, and it goes on asking')
+  g.act({ type: 'ask', job: 'swap' })
+  g.key('x')
+  assert.deepEqual([g.ui.asking, g.ui.save.keys], [null, usual], 'a second press of the button calls it off')
+  for (const [job, key] of [['up', 'I'], ['left', 'j'], ['down', 'k'], ['right', 'l'], ['swap', 'space'], ['place', 'h']]) give(job, key)
+  assert.deepEqual(g.ui.save.keys, { up: 'i', left: 'j', down: 'k', right: 'l', swap: 'space', place: 'h' })
+  give('place', 'space')
+  assert.deepEqual([g.ui.save.keys.place, g.ui.save.keys.swap], ['space', 'h'])
+  give('place', 'space')
+  assert.equal(g.ui.save.keys.place, 'space')
+  give('swap', 'u')
+  g.run(200)
+
+  const again = open({ save: g.posts.at(-1).save })
+  again.act({ type: 'play', mode: 'endless' })
+  again.run(1500)
+  for (const { slot, r, c } of answer(again.ui.game).steps) {
+    const { moves } = again.ui.game
+    again.key('w')
+    assert.equal(again.ui.drag, null, 'a key given up does nothing')
+    for (let n = 0; n < 3 && again.ui.drag?.slot !== slot; n++) again.key('u')
+    for (let n = 0; n < N && again.ui.drag.r !== r; n++) again.key(again.ui.drag.r > r ? 'i' : 'down')
+    for (let n = 0; n < N && again.ui.drag.c !== c; n++) again.key(again.ui.drag.c > c ? 'left' : 'l')
+    again.key('space')
+    assert.equal(again.ui.game.moves, moves + 1)
+    again.run(900)
+  }
+  again.act({ type: 'reset' })
+  assert.equal(again.ui.save.keys.up, 'i', 'clearing the progress leaves the keys')
+  again.act({ type: 'usualKeys' })
+  assert.equal(again.ui.save.keys.up, 'w')
+}
+
 // Puzzles: solve one by hand, watch the answer of another, and lose one.
 {
   const g = open()
@@ -220,6 +262,11 @@ const places = game => game.hand.flatMap((p, slot) => (p
   g.run(1300 * PUZZLES[1].answer.length + 2500)
   assert.ok(!g.ui.isReplay && g.isResting)
   assert.deepEqual(g.ui.game.board, before.board, 'watching leaves the game where it was')
+  g.act({ type: 'answer' })
+  g.run(2500)
+  g.act({ type: 'go', screen: 'home' })
+  g.act({ type: 'difficulty', value: 0.5 })
+  assert.deepEqual(g.ui.save.games.puzzle, before, 'so does leaving part way, whatever is saved next')
   g.act({ type: 'next' })
   assert.notEqual(g.ui.game.puzzle, p.id)
 }
@@ -258,7 +305,8 @@ const places = game => game.hand.flatMap((p, slot) => (p
   const roll = n => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed >> 8) % n }
   const pick = list => list[roll(list.length)]
   const actions = () => pick([
-    { type: 'go', screen: pick(['home', 'journey', 'puzzles', 'help']), page: roll(8) },
+    { type: 'go', screen: pick(['home', 'journey', 'puzzles', 'help', 'settings', 'settings']), page: roll(8) },
+    { type: 'ask', job: pick(['up', 'left', 'down', 'right', 'swap', 'place']) }, { type: 'usualKeys' },
     { type: 'play', mode: 'endless' }, { type: 'play', mode: 'journey', level: 1 + roll(80) }, { type: 'play', mode: 'puzzle', puzzle: pick(PUZZLES).id },
     { type: 'resume', mode: pick(['endless', 'journey', 'puzzle']) }, { type: 'jump' }, { type: 'difficulty', value: roll(11) / 10 },
   ])

@@ -5,9 +5,10 @@ import { drawHome, placeHome } from './home.js'
 import { drawJourney, drawPuzzles } from './lists.js'
 import { makePen, rise } from './parts.js'
 import { drawNote, drawPlay, placePlay } from './play.js'
+import { drawSettings } from './settings.js'
 import { drawSheet } from './sheets.js'
 
-const SCREENS = { widget: drawWidget, home: drawHome, journey: drawJourney, puzzles: drawPuzzles, help: drawHelp, play: drawPlay }
+const SCREENS = { widget: drawWidget, home: drawHome, journey: drawJourney, puzzles: drawPuzzles, help: drawHelp, settings: drawSettings, play: drawPlay }
 const screenOf = ui => (ui.seat === 'widget' ? 'widget' : ui.screen === 'play' && !ui.game ? 'home' : ui.screen)
 
 export function layout(W, H, ui) {

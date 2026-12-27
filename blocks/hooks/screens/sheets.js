@@ -23,6 +23,7 @@ function drawMenu(pen, ui) {
     ['resume', 'Resume', 'play', { type: 'sheet', sheet: null }],
     ['restart', game.mode === 'endless' ? 'New game' : 'Restart', 'restart', { type: 'retry' }],
     ['help', 'How to play', 'help', { type: 'go', screen: 'help', page: 1 }],
+    ['settings', 'Settings', 'settings', { type: 'go', screen: 'settings', page: 1 }],
     ['leave', `Leave to ${text}`, 'leave', { type: 'go', screen }],
   ]
   const w = 208

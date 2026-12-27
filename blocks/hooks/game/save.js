@@ -12,6 +12,7 @@ export const newSave = () => ({
   endless: { best: 0, difficulty: 0.2 },
   games: { endless: null, journey: null, puzzle: null },
   seen: {},
+  keys: { up: 'w', left: 'a', down: 's', right: 'd', swap: 'e', place: 'q' },
 })
 
 // ---- reading: a person can edit the file, so every value is checked
@@ -25,7 +26,7 @@ const share = (x, other) => (typeof x === 'number' && x >= 0 && x <= 1 ? x : oth
 const only = (x, isGood) => Object.fromEntries(Object.entries(obj(x)).filter(([key, value]) => isGood(key, value)))
 
 export function readSave(raw) {
-  const { journey, puzzles, endless, games, seen } = obj(raw)
+  const { journey, puzzles, endless, games, seen, keys } = obj(raw)
   const blank = newSave()
   const stars = only(obj(journey).stars, (n, s) => /^[1-9]\d{0,3}$/.test(n) && isWhole(s, 1, 3))
   const streak = whole(obj(puzzles).streak, 0, MOST, 0)
@@ -40,7 +41,18 @@ export function readSave(raw) {
     endless: { best: whole(obj(endless).best, 0, MOST, 0), difficulty: share(obj(endless).difficulty, blank.endless.difficulty) },
     games: Object.fromEntries(Object.keys(blank.games).map(mode => [mode, readGame(obj(games)[mode], mode)])),
     seen: only(seen, (_, value) => value === true),
+    keys: readKeys(keys, blank.keys),
   }
+}
+
+// A key that can be given a job: a character, in small letters, or one of these. Tab goes to the next button and Escape to the prompt.
+export const isKey = key => typeof key === 'string' && key === key.toLowerCase() &&
+  /^(\S|up|down|left|right|space|return|backspace|delete|home|end|pageup|pagedown)$/u.test(key)
+
+// Each job has one key of its own, or all go back to the usual ones.
+function readKeys(raw, usual) {
+  const keys = { ...usual, ...only(raw, (job, key) => Object.hasOwn(usual, job) && isKey(key)) }
+  return new Set(Object.values(keys)).size === Object.keys(usual).length ? keys : usual
 }
 
 // A game left part way is played again from where its hand began. null when anything about it is wrong.
